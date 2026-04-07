@@ -1,0 +1,12 @@
+{
+  "gemini": {
+    "api_key": ""
+  },
+  "flask": {
+    "env": "development",
+    "debug": "True"
+  },
+  "cors": {
+    "origins": "http://localhost:3000,http://localhost:19006,http://localhost:19000,http://localhost:19001,http://localhost:19002"
+  }
+}

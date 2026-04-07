@@ -1,0 +1,98 @@
+@startuml Document Upload Flow
+!theme plain
+
+title Document Upload Flow - Detailed Process
+caption How documents are processed and made searchable
+
+actor User
+participant Frontend
+participant "Firebase\nFunctions" as API
+participant "Storage\nService" as Storage
+participant "Document\nService" as DocService
+participant "Processor\nService" as Processor
+database "Cloud\nStorage" as CloudStorage
+database "Firestore" as DB
+participant "Gemini\nEmbeddings" as Gemini
+participant "OpenAI\nVision" as Vision
+
+User -> Frontend : Select PDF/DOCX/TXT
+activate Frontend
+Frontend -> Frontend : Convert to Base64
+Frontend -> API : POST /upload_document\n{file, filename, contentType}
+activate API
+
+== Step 1: Store File ==
+API -> Storage : Upload to Cloud Storage
+activate Storage
+Storage -> CloudStorage : Save binary file
+CloudStorage --> Storage : download_url
+Storage --> API : storage_path, download_url
+deactivate Storage
+
+== Step 2: Extract Content ==
+API -> DocService : Extract text & images
+activate DocService
+DocService -> DocService : Parse PDF/DOCX/TXT
+note right
+  • PyPDF2 for text
+  • PyMuPDF for images
+  • Extract page-by-page
+end note
+DocService --> API : text_content, images[]
+deactivate DocService
+
+== Step 3: Save Metadata ==
+API -> DB : Save document metadata
+note right
+  Stores: filename, size,
+  word count, upload date,
+  extracted text
+end note
+
+== Step 4: Process Images ==
+loop For each extracted image
+  API -> Storage : Upload image
+  Storage -> CloudStorage : Save image
+  API -> Vision : Generate description
+  Vision --> API : "Diagram showing authentication flow"
+  API -> CloudStorage : Update with description
+end loop
+
+== Step 5: RAG Processing ==
+API -> Processor : Process for search
+activate Processor
+Processor -> Processor : Create chunks\n(Small: 1800 chars\nLarge: 4500 chars)
+note right
+  Hybrid chunking:
+  • Small = precise retrieval
+  • Large = context
+  • Include image descriptions
+end note
+
+Processor -> Gemini : Generate embeddings
+Gemini --> Processor : 768-dim vectors
+
+Processor -> DB : Save chunks + embeddings
+note right
+  Each chunk contains:
+  • Text content
+  • Embedding vector
+  • Image references
+  • Keywords
+end note
+deactivate Processor
+
+API --> Frontend : Success + document_id
+deactivate API
+Frontend --> User : Show upload complete
+deactivate Frontend
+
+note over User, DB
+  **Result**: Document is now:
+  ✓ Stored in Cloud Storage
+  ✓ Indexed in Firestore
+  ✓ Searchable via embeddings
+  ✓ Images analyzed and linked
+end note
+
+@enduml

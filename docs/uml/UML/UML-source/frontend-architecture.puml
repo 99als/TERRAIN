@@ -1,0 +1,176 @@
+@startuml Frontend Architecture
+!theme plain
+
+title Frontend Component Architecture
+caption React Native app structure (iOS, Android, Web PWA)
+
+skinparam package {
+  BackgroundColor<<Screen>> LightBlue
+  BackgroundColor<<Component>> LightGreen
+  BackgroundColor<<Context>> LightYellow
+  BackgroundColor<<Service>> LightCoral
+}
+
+package "App Entry Point" {
+  component "App.tsx" as App
+  component "Navigation Container" as Nav
+}
+
+package "Context Providers" <<Context>> {
+  component "AuthContext" as AuthCtx
+  note right of AuthCtx
+    **State:**
+    • userRole (student/employee/admin)
+    • isAuthenticated
+    • userId
+    ---
+    **Methods:**
+    • login(password)
+    • logout()
+    • upgradeRole(password)
+  end note
+  
+  component "ThemeContext" as ThemeCtx
+  component "AnalyticsContext" as AnalyticsCtx
+}
+
+package "Main Screens" <<Screen>> {
+  
+  component "LoginScreen" as LoginScr
+  note right of LoginScr
+    **For all users:**
+    • Anonymous sign-in
+    • Password upgrade options
+    • Role indicators
+  end note
+  
+  component "ChatScreen" as ChatScr
+  note right of ChatScr
+    **Features:**
+    • Message input
+    • Conversation history
+    • Loading states
+    • Error handling
+    • Markdown rendering
+  end note
+  
+  component "DocumentsScreen" as DocsScr
+  note right of DocsScr
+    **Employee/Admin only:**
+    • Document list
+    • Search/filter
+    • Document viewer
+    • Upload (admin)
+    • Delete (admin)
+  end note
+  
+  component "ConversationsScreen" as ConvScr
+  note right of ConvScr
+    **Features:**
+    • Past conversations list
+    • Search conversations
+    • Delete conversations
+    • View conversation details
+  end note
+  
+  component "AdminScreen" as AdminScr
+  note right of AdminScr
+    **Admin only:**
+    • Analytics dashboard
+    • User management
+    • Document management
+    • Password management
+    • System monitoring
+  end note
+}
+
+package "Shared Components" <<Component>> {
+  component "MessageBubble" as MsgBubble
+  component "DocumentCard" as DocCard
+  component "SearchBar" as Search
+  component "LoadingSpinner" as Loading
+  component "ErrorBoundary" as ErrorBnd
+  component "PasswordModal" as PwdModal
+  component "ConfirmDialog" as Confirm
+  component "AnalyticsChart" as Chart
+}
+
+package "Services Layer" <<Service>> {
+  component "FirebaseService" as FBService
+  note right of FBService
+    **Methods:**
+    • auth operations
+    • firestore queries
+    • storage operations
+    • real-time listeners
+  end note
+  
+  component "ChatService" as ChatService
+  note right of ChatService
+    **Methods:**
+    • sendMessage()
+    • getResponse()
+    • saveConversation()
+    • loadHistory()
+  end note
+  
+  component "DocumentService" as DocService
+  note right of DocService
+    **Methods:**
+    • uploadDocument()
+    • deleteDocument()
+    • searchDocuments()
+    • downloadDocument()
+  end note
+  
+  component "AnalyticsService" as AnalyticsService
+  note right of AnalyticsService
+    **Methods:**
+    • trackEvent()
+    • getUsageStats()
+    • getConversationMetrics()
+  end note
+}
+
+package "Firebase SDK" {
+  component "Firestore" as Firestore
+  component "Authentication" as Auth
+  component "Storage" as Storage
+  component "Functions" as Functions
+}
+
+' Relationships
+App --> Nav
+Nav --> AuthCtx
+Nav --> ThemeCtx
+Nav --> AnalyticsCtx
+
+AuthCtx --> LoginScr
+AuthCtx --> ChatScr
+AuthCtx --> DocsScr
+AuthCtx --> ConvScr
+AuthCtx --> AdminScr
+
+LoginScr --> PwdModal
+ChatScr --> MsgBubble
+ChatScr --> Loading
+ChatScr --> ErrorBnd
+DocsScr --> DocCard
+DocsScr --> Search
+DocsScr --> Confirm
+AdminScr --> Chart
+AdminScr --> Loading
+
+ChatScr --> ChatService
+DocsScr --> DocService
+AdminScr --> AnalyticsService
+LoginScr --> FBService
+
+FBService --> Auth
+FBService --> Firestore
+FBService --> Storage
+ChatService --> Functions
+DocService --> Functions
+AnalyticsService --> Firestore
+
+@enduml

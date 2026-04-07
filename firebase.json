@@ -1,0 +1,54 @@
+{
+  "hosting": {
+    "public": "frontend/chatbot-app/dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "functions": [
+    {
+      "source": "backend",
+      "codebase": "default",
+      "runtime": "python312",
+      "memory": "512MB",
+      "timeout": "540s",
+      "env": {
+        "FLASK_ENV": "production",
+        "FLASK_DEBUG": "False",
+        "CORS_ORIGINS": "https://team89-chatbot-dev.web.app,https://team89-chatbot-dev.firebaseapp.com"
+      },
+      "ignore": [
+        "venv",
+        "venv/**",
+        "__pycache__",
+        "__pycache__/**",
+        "tests",
+        "tests/**",
+        ".pytest_cache",
+        ".pytest_cache/**",
+        "*.pyc",
+        "*.pyo",
+        "*.pyd",
+        ".env.local",
+        ".env.development.local",
+        ".env.test.local",
+        ".env.production.local"
+      ]
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

@@ -1,0 +1,67 @@
+@startuml Backend Architecture Overview
+!theme plain
+skinparam componentStyle rectangle
+
+title TERRAIN Chatbot - High-Level Architecture
+caption Simple overview of the main system components
+
+' Define simple components
+actor "User" as User
+component "React Native\nFrontend" as Frontend
+cloud "Firebase" {
+  component "Cloud Functions\n(Python API)" as API
+  database "Firestore\nDatabase" as DB
+  storage "Cloud Storage\n(Files & Images)" as Storage
+}
+
+cloud "Google AI" {
+  component "Gemini LLM\n(Chat Responses)" as Gemini
+  component "Gemini Embeddings\n(Vector Search)" as Embeddings
+}
+
+component "OpenAI\nVision API" as Vision
+
+' Main flow
+User --> Frontend : Interact
+Frontend --> API : HTTPS Requests
+
+API --> DB : Store/Query Data
+API --> Storage : Upload/Download Files
+API --> Gemini : Generate Responses
+API --> Embeddings : Create Vectors
+API --> Vision : Analyze Images
+
+' Notes
+note right of API
+  **Core Endpoints:**
+  • /upload_document
+  • /chat_message
+  • /get_documents
+  • /get_conversations
+end note
+
+note right of DB
+  **Collections:**
+  • documents (metadata)
+  • document_chunks (RAG)
+  • conversations
+  • messages
+end note
+
+note bottom of Frontend
+  **Platforms:**
+  iOS, Android, Web (PWA)
+  
+  **Features:**
+  Employee & Admin roles
+end note
+
+note left of Gemini
+  **AI Features:**
+  • RAG-enhanced responses
+  • Hybrid search (semantic + keyword)
+  • Image-aware chat
+  • Context management
+end note
+
+@enduml

@@ -1,0 +1,180 @@
+@startuml Data Storage Architecture
+!theme plain
+skinparam componentStyle rectangle
+
+title Data Storage Architecture
+caption How data is organized across Firebase services
+
+package "Firestore Database" {
+  
+  package "documents collection" as DocsCol {
+    component "document/{id}" as Doc
+    note right of Doc
+      **Metadata:**
+      • filename
+      • content_type
+      • file_size
+      • upload_date
+      • user_id
+      ---
+      **Content:**
+      • text_content (full text)
+      • word_count
+      • character_count
+      ---
+      **References:**
+      • storage_path
+      • download_url
+      • is_taught (RAG ready?)
+    end note
+  }
+  
+  package "document_chunks collection" as ChunksCol {
+    component "chunk/{id}" as Chunk
+    note right of Chunk
+      **Identity:**
+      • chunk_id
+      • document_id (FK)
+      • chunk_index
+      • chunk_type (small/large)
+      ---
+      **Content:**
+      • text (with image descriptions)
+      • length
+      • keywords[]
+      ---
+      **RAG Data:**
+      • embedding (768-dim vector)
+      • embedding_model
+      ---
+      **Images:**
+      • has_images
+      • image_refs[]
+        - image_id
+        - storage_url
+        - page_number
+        - description
+    end note
+  }
+  
+  package "users/{userId}/conversations" as ConvCol {
+    component "conversation/{id}" as Conv
+    note right of Conv
+      **Metadata:**
+      • userId
+      • startTime
+      • lastActivity
+      • messageCount
+      • summary
+      ---
+      **Subcollection:**
+      messages/{id}
+        • text
+        • isUser
+        • timestamp
+        • responseTime
+    end note
+  }
+  
+  package "config" as ConfigCol {
+    component "passwords" as Pwd
+    note right of Pwd
+      • employeePassword
+      • adminPassword
+      • lastModified
+    end note
+  }
+}
+
+package "Cloud Storage" {
+  folder "documents/{userId}/" as DocFolder {
+    file "file_{timestamp}.pdf"
+    file "file_{timestamp}.docx"
+    file "file_{timestamp}.txt"
+  }
+  
+  folder "document_images/{docId}/" as ImgFolder {
+    file "page_1_img_0.jpg"
+    file "page_2_img_0.png"
+    file "page_3_img_1.jpg"
+  }
+}
+
+' Relationships
+Doc -[hidden]-> Chunk
+Chunk -[hidden]-> Conv
+Conv -[hidden]-> Pwd
+
+Doc .> DocFolder : storage_path
+Chunk .> ImgFolder : image_refs[].storage_url
+Chunk .> Doc : document_id
+
+note right of DocsCol
+  **Purpose:**
+  Fast queries for listing
+  user's documents
+  
+  **Size:**
+  ~2-5KB per document
+end note
+
+note right of ChunksCol
+  **Purpose:**
+  RAG retrieval with
+  vector similarity search
+  
+  **Size:**
+  ~2-5KB per chunk
+  (768 floats = ~3KB)
+  
+  **Ratio:**
+  1 document = 10-50 chunks
+end note
+
+note right of ConvCol
+  **Purpose:**
+  Chat history with
+  response time analytics
+  
+  **Hierarchy:**
+  users → conversations → messages
+end note
+
+note bottom of DocFolder
+  **Binary Storage:**
+  Original uploaded files
+  (up to 100MB each)
+  
+  **Access:**
+  Via public CDN URLs
+end note
+
+note bottom of ImgFolder
+  **Extracted Images:**
+  From PDF/DOCX processing
+  
+  **Optimized:**
+  • Compressed for web
+  • PNG for transparency
+  • Public URLs
+end note
+
+note as DualStorage
+  **Dual Storage Strategy**
+  
+  **Why two systems?**
+  
+  Firestore:
+  ✓ Fast metadata queries
+  ✓ Real-time updates
+  ✓ Vector search
+  ✓ Structured data
+  
+  Cloud Storage:
+  ✓ Large files (100MB)
+  ✓ Binary content
+  ✓ CDN delivery
+  ✓ Cost-effective
+end note
+
+@enduml

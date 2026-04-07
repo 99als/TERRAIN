@@ -1,0 +1,50 @@
+@startuml Authentication Flow
+!theme plain
+
+title Authentication & User Roles
+caption Two-tier access system
+
+left to right direction
+
+actor "General User" as User
+actor "Admin" as Admin
+
+rectangle "Chatbot App" {
+  (Chat Interface) as Chat
+  (Documents Library) as Docs
+  (Modify Documents) as ModDocs
+  (Chat Logs) as Logs
+  (Admin Settings) as Settings
+}
+
+database "Firestore" {
+  (adminPassword) as Pwd
+}
+
+' Access levels
+User --> Chat : ✓ Chat with AI
+User --> Docs : ✓ View documents
+User -[#blue]-> Pwd : Enter admin password
+User --> Admin : Upgrade to Admin
+
+Admin --> Chat : ✓ Chat with AI
+Admin --> Docs : ✓ View documents
+Admin --> ModDocs : ✓ Upload/delete documents
+Admin --> Logs : ✓ View chat logs
+Admin --> Settings : ✓ Change passwords
+
+note right of Chat
+  **General User:**
+  • Chat with AI
+  • View documents
+  
+  **Admin:**
+  • Everything above
+  • Modify documents
+  • View chat logs
+  • Change passwords
+end note
+
+@enduml
+
+@enduml

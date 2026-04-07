@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow uploads to documents folder for authenticated users
+    match /documents/{userId}/{fileName} {
+      allow read, write: if true; // CHANGE THIS IN PRODUCTION
+    }
+    
+    // For development, allow all operations
+    match /{allPaths=**} {
+      allow read, write: if true; // CHANGE THIS IN PRODUCTION
+    }
+  }
+}

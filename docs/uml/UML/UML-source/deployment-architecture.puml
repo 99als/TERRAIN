@@ -1,0 +1,127 @@
+@startuml Deployment Architecture
+!theme plain
+
+title Deployment Architecture
+caption TERRAIN Chatbot Infrastructure on Firebase/Google Cloud
+
+skinparam node {
+  BackgroundColor<<Firebase>> #FFA611
+  BackgroundColor<<External>> #E8F5E9
+  BackgroundColor<<Client>> #BBDEFB
+}
+
+node "Client Devices" <<Client>> {
+  component "Web Browser\n(Desktop/Mobile)" as Browser
+  component "Progressive Web App\n(PWA)" as PWA
+  note right of PWA
+    Installable on mobile devices
+    Works offline (limited)
+    No app store needed
+  end note
+}
+
+cloud "Firebase Platform\nProject: team89-chatbot-dev" <<Firebase>> {
+  
+  node "Firebase Hosting" {
+    component "Static Web App\n(React Native Web)" as WebApp
+    note right of WebApp
+      **URL:** team89-chatbot-dev.web.app
+      **Tech:** React Native (web build)
+      **CDN:** Global edge caching
+      **SSL:** Automatic HTTPS
+    end note
+  }
+  
+  node "Cloud Functions\n(Python 3.12)" {
+    component "Backend API" as Functions
+    note right of Functions
+      **Runtime:** Python 3.12
+      **Memory:** 512MB default, 1024MB for uploads
+      **Timeout:** 540s (9 min)
+      **Endpoints:** 15+ functions
+      **Region:** Google Cloud region
+    end note
+  }
+  
+  database "Firestore Database" as Firestore {
+    component "documents collection" as DocsCol
+    component "document_chunks collection" as ChunksCol
+    component "users/{userId}/conversations" as ConvCol
+    component "config collection" as ConfigCol
+  }
+  
+  node "Cloud Storage" as Storage {
+    component "documents/ bucket" as DocsBucket
+    note right of DocsBucket
+      **Stores:** PDF, DOCX, TXT files
+      **Max size:** 10MB per file
+      **Access:** Signed URLs
+      **CDN:** Global distribution
+    end note
+  }
+  
+  component "Security Rules" as Rules
+  note right of Rules
+    **Firestore Rules:** Role-based access
+    **Storage Rules:** Admin upload only
+    **CORS:** Configured for web app
+  end note
+}
+
+cloud "External APIs" <<External>> {
+  component "Google Gemini API" as Gemini
+  note right of Gemini
+    **Models:**
+    • gemini-1.5-flash (chat)
+    • text-embedding-004 (768-dim)
+    ---
+    **Usage:**
+    • Generate chat responses
+    • Create embeddings for RAG
+    • Semantic search
+  end note
+  
+  component "OpenAI Vision API" as OpenAI
+  note right of OpenAI
+    **Model:** GPT-4 Vision
+    ---
+    **Usage:**
+    • Analyze document images
+    • Generate image descriptions
+    • Extract visual content
+  end note
+}
+
+' Client connections
+Browser --> WebApp : HTTPS
+Browser --> PWA : Install & Run
+PWA --> WebApp : HTTPS
+
+' Frontend to Backend
+WebApp --> Functions : HTTPS/REST API
+Functions --> Firestore : Read/Write
+Functions --> Storage : Upload/Download
+Functions --> Rules : Enforce
+
+' Backend to External APIs
+Functions --> Gemini : API Calls\n(Chat + Embeddings)
+Functions --> OpenAI : API Calls\n(Image Analysis)
+
+' Data flow
+Firestore --> DocsCol : Document metadata
+Firestore --> ChunksCol : RAG chunks + embeddings
+Firestore --> ConvCol : Chat history
+Firestore --> ConfigCol : System config
+
+Storage --> DocsBucket : File storage
+
+note bottom of "Firebase Platform\nProject: team89-chatbot-dev"
+**Deployment:**
+• Single Firebase project
+• Automated via GitHub Actions (optional) or manual deploy
+• Command: npm run deploy (frontend) + firebase deploy --only functions (backend)
+• Environment: Production
+• Cost: Pay-as-you-go (Blaze plan)
+end note
+
+@enduml

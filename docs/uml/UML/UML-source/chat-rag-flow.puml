@@ -1,0 +1,81 @@
+@startuml Chat and RAG Flow
+!theme plain
+
+title Chat Flow - RAG-Enhanced Response Generation
+caption How user questions are answered using uploaded documents
+
+actor User
+participant Frontend
+participant "Firebase\nFunctions" as API
+participant "Gemini\nService" as GeminiSvc
+participant "Retrieval\nService" as Retrieval
+database "Firestore\n(chunks)" as DB
+participant "Gemini\nEmbeddings" as Embeddings
+participant "Gemini\nLLM" as LLM
+
+User -> Frontend : Type question:\n"What is the WiFi password?"
+activate Frontend
+Frontend -> API : POST /chat_message\n{message, conversation_id}
+activate API
+
+== Step 1: Hybrid Search ==
+API -> GeminiSvc : get_response(message)
+activate GeminiSvc
+
+GeminiSvc -> Retrieval : find_chunks(question, top_k=10)
+activate Retrieval
+
+par Semantic Search
+  Retrieval -> Embeddings : Generate query embedding
+  Embeddings --> Retrieval : 768-dim vector
+  Retrieval -> DB : Calculate similarity\n(cosine distance)
+  DB --> Retrieval : Top semantic matches
+else Keyword Search
+  Retrieval -> Retrieval : Extract keywords:\n["wifi", "password"]
+  Retrieval -> DB : Pattern matching:\n• Exact/fuzzy words\n• Entity detection\n• Phrase matching
+  DB --> Retrieval : Top keyword matches
+end
+
+Retrieval -> Retrieval : Fuse results\n(adaptive weighting)
+note right
+  Combines both methods:
+  • High overlap = trust both
+  • Low overlap = favor keywords
+  • Bonus for chunks found by both
+end note
+
+Retrieval --> GeminiSvc : Top 10 chunks with:\n• Text content\n• Relevance scores\n• Image references
+deactivate Retrieval
+
+== Step 2: Build Context ==
+GeminiSvc -> GeminiSvc : Prepare prompt with:\n• Retrieved chunks\n• Conversation history\n• System instructions
+
+note right
+  System instructions:
+  • Answer conversationally
+  • Include relevant images
+  • Cite sources
+  • Say if answer not found
+end note
+
+== Step 3: Generate Response ==
+GeminiSvc -> LLM : generate_content(full_prompt)
+activate LLM
+LLM -> LLM : Process with context
+LLM --> GeminiSvc : "The WiFi password is...\n\n---\n*From: Network Guide.pdf*"
+deactivate LLM
+
+GeminiSvc --> API : response + image_refs[]
+deactivate GeminiSvc
+
+== Step 4: Save & Return ==
+API -> DB : Save user message
+API -> DB : Save assistant response\n(with response_time)
+API --> Frontend : {response, conversation_id,\nimage_references}
+deactivate API
+
+Frontend -> Frontend : Render markdown\n+ inline images
+Frontend --> User : Display answer
+deactivate Frontend
+
+@enduml

@@ -1,0 +1,32 @@
+{
+  "name": "team89-chatbot",
+  "version": "1.0.0",
+  "description": "Cross-platform chatbot with React Native and Python Flask",
+  "scripts": {
+    "dev": "./start-dev.sh",
+    "dev:win": ".\\start-dev-simple.bat",
+    "backend": "cd backend && python app.py",
+    "frontend": "cd frontend/chatbot-app && npm run web",
+    "build:frontend": "cd frontend/chatbot-app && npm run build:web",
+    "deploy": "npm run build:frontend && firebase deploy",
+    "deploy:hosting": "npm run build:frontend && firebase deploy --only hosting",
+    "deploy:functions": "firebase deploy --only functions",
+    "setup": "cd backend && ./setup.sh && cd ../frontend/chatbot-app && npm install",
+    "setup:win": "cd backend && setup.bat && cd ../frontend/chatbot-app && npm install",
+    "test": "cd backend && python -m pytest",
+    "install-deps": "cd frontend/chatbot-app && npm install"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-username/TERRAIN-89.git"
+  },
+  "keywords": [
+    "chatbot",
+    "react-native",
+    "flask",
+    "gemini",
+    "ai"
+  ],
+  "author": "Team 89",
+  "license": "MIT"
+}

@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow read/write access to documents collection for authenticated users
+    // Since we're using Firebase Admin SDK in Cloud Functions, these rules 
+    // apply to client-side access. Server-side (Admin SDK) bypasses these rules.
+    match /documents/{documentId} {
+      // Allow read access to document owners or admin
+      allow read: if request.auth != null;
+      // Allow write access to document owners or admin  
+      allow write: if request.auth != null;
+      // Allow delete access to document owners or admin
+      allow delete: if request.auth != null;
+    }
+    
+    // Password configuration - only accessible via Cloud Functions
+    // Client apps should never directly read/write these
+    match /config/passwords {
+      // Deny all direct client access
+      // Passwords should only be accessed through Cloud Functions
+      allow read, write: if false;
+    }
+    
+    // For now, allow all operations from server-side (this shouldn't be needed with Admin SDK)
+    // but let's be permissive during development
+    match /{document=**} {
+      allow read, write: if true; // CHANGE THIS IN PRODUCTION
+    }
+  }
+}

@@ -1,0 +1,134 @@
+@startuml Security Model
+!theme plain
+
+title Security & Access Control Model
+caption How data access is controlled across the system
+
+package "Client Layer" {
+  component "Anonymous User\n(Student/Volunteer)" as AnonUser
+  component "Authenticated Employee" as EmpUser
+  component "Authenticated Admin" as AdminUser
+}
+
+package "Firebase Security Rules" {
+  
+  package "Firestore Rules" {
+    component "Documents\nCollection" as DocsRules
+    note right of DocsRules
+      **Read:**
+      • Employees: ✓ (all docs)
+      • Students: ✗ (no access)
+      
+      **Write/Delete:**
+      • Admins only: ✓
+      • Others: ✗
+    end note
+    
+    component "Document Chunks\nCollection" as ChunksRules
+    note right of ChunksRules
+      **Read:**
+      • Cloud Functions only
+      • Direct access: ✗
+      
+      **Write:**
+      • Cloud Functions only
+      • Users: ✗
+      
+      (Protected embedding data)
+    end note
+    
+    component "Conversations\nCollection" as ConvRules
+    note right of ConvRules
+      **Read:**
+      • Own conversations: ✓
+      • Other users: ✗
+      • Admins: ✓ (all)
+      
+      **Write:**
+      • Own conversations: ✓
+      • Other users: ✗
+    end note
+    
+    component "Config/Passwords\nCollection" as PwdRules
+    note right of PwdRules
+      **Read:**
+      • Frontend: ✓ (for verification)
+      • Direct access: restricted
+      
+      **Write:**
+      • Admins only: ✓
+      • Others: ✗
+    end note
+  }
+  
+  package "Storage Rules" {
+    component "Documents\nBucket" as StorageRules
+    note right of StorageRules
+      **Read:**
+      • Employees: ✓
+      • Students: ✗
+      
+      **Write:**
+      • Admins only: ✓
+      • Others: ✗
+      
+      **File Types:**
+      • PDF, DOCX, TXT only
+      • Max 10MB per file
+    end note
+  }
+}
+
+package "Cloud Functions Security" {
+  component "HTTPS Only" as HTTPS
+  component "CORS Configured" as CORS
+  component "Rate Limiting" as RateLimit
+  component "Input Validation" as Validate
+  
+  note right of HTTPS
+    **API Security:**
+    • HTTPS required
+    • Firebase App Check
+    • Request validation
+    • Error sanitization
+    • Timeout protection
+  end note
+}
+
+package "External APIs" {
+  component "Gemini API" as Gemini
+  component "OpenAI Vision" as OpenAI
+  
+  note right of Gemini
+    **API Key Security:**
+    • Stored in Firebase Config
+    • Never exposed to client
+    • Rotated periodically
+    • Usage monitored
+  end note
+}
+
+' Access flows
+AnonUser --> ConvRules : Own conversations only
+AnonUser -[#red]-> DocsRules : ✗ No access
+AnonUser -[#red]-> ChunksRules : ✗ No access
+
+EmpUser --> ConvRules : Own conversations
+EmpUser --> DocsRules : Read all documents
+EmpUser --> StorageRules : Download files
+EmpUser -[#red]-> PwdRules : ✗ Cannot change
+
+AdminUser --> ConvRules : All conversations
+AdminUser --> DocsRules : Full CRUD
+AdminUser --> StorageRules : Upload/delete files
+AdminUser --> PwdRules : Update passwords
+
+DocsRules --> HTTPS : Via Cloud Functions
+ChunksRules --> HTTPS : Protected access
+HTTPS --> Validate : All requests validated
+Validate --> RateLimit : Prevent abuse
+
+HTTPS --> Gemini : Server-side only
+HTTPS --> OpenAI : Server-side only
+
+@enduml

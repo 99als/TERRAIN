@@ -1,0 +1,124 @@
+@startuml API Reference
+!theme plain
+
+title Cloud Functions API Reference
+caption TERRAIN Chatbot Backend Endpoints
+
+skinparam componentStyle rectangle
+
+package "Chat Functions" #LightBlue {
+}
+
+note bottom of "Chat Functions"
+**chat_message** - POST /chat_message
+Access: General User, Admin
+Input: message, conversationId, userId
+Output: response, conversationId, chunks_used, response_time
+Send message, get AI response using RAG retrieval
+---
+**get_conversations** - GET /get_conversations
+Access: User (own), Admin (all)
+Input: userId
+Output: conversations[] (conversationId, summary, lastActivity, messageCount)
+List all conversations for a user
+---
+**get_conversation_details** - GET /get_conversation_details
+Access: User (own), Admin (all)
+Input: conversationId, userId
+Output: conversation object with full message history
+Get detailed conversation with all messages
+---
+**delete_conversations_by_time** - DELETE /delete_conversations_by_time
+Access: User (own), Admin (all)
+Input: userId, startTime, endTime
+Output: success, deletedCount
+Delete conversations within a time range
+---
+**delete_all_conversations** - DELETE /delete_all_conversations
+Access: Admin only
+Input: userId (admin)
+Output: success, deletedCount
+Delete all conversations (admin utility)
+end note
+
+package "Document Functions" #LightGreen {
+}
+
+note bottom of "Document Functions"
+**upload_document** - POST /upload_document
+Access: Admin only
+Input: file, filename, userId
+Output: documentId, chunks_created, images_extracted
+Upload and process document, extract text/images, create chunks, generate embeddings
+---
+**process_document_images** - POST /process_document_images
+Access: Admin only
+Input: documentId
+Output: success, images_processed
+Process images in document using OpenAI Vision API
+---
+**reprocess_documents** - POST /reprocess_documents
+Access: Admin only
+Input: documentIds[] (optional, all if empty)
+Output: success, documents_reprocessed
+Re-process existing documents to update chunks/embeddings
+---
+**delete_document_endpoint** - DELETE /delete_document_endpoint
+Access: Admin only
+Input: documentId
+Output: success, chunks_deleted
+Delete document and all associated chunks
+---
+**get_documents** - GET /get_documents
+Access: General User, Admin
+Input: userId
+Output: documents[] (id, filename, upload_date, file_size, download_url)
+List all documents
+---
+**search_documents** - POST /search_documents
+Access: General User, Admin
+Input: query, userId
+Output: results[] (documentId, filename, relevant_chunks, score)
+Search document content (not implemented yet)
+end note
+
+package "Admin Functions" #LightCoral {
+}
+
+note bottom of "Admin Functions"
+**get_all_user_conversations** - GET /get_all_user_conversations
+Access: Admin only
+Input: userId (admin)
+Output: all_conversations[] grouped by user
+View all conversations across all users
+---
+**get_passwords** - GET /get_passwords
+Access: Admin only
+Input: userId (admin)
+Output: employeePassword, adminPassword
+Retrieve current passwords from config
+---
+**update_passwords** - POST /update_passwords
+Access: Admin only
+Input: userId (admin), employeePassword, adminPassword
+Output: success
+Update system passwords
+end note
+
+package "Utility & Debug" #LightYellow {
+}
+
+note bottom of "Utility & Debug"
+**health_check** - GET /health_check
+Access: Public
+Output: status, timestamp
+Check API status and availability
+---
+**debug_conversation_timestamps** - GET /debug_conversation_timestamps
+Access: Admin only
+Input: userId
+Output: conversations with timestamp details
+Debug utility to inspect conversation timestamps
+end note
+
+@enduml

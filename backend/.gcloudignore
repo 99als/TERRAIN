@@ -1,0 +1,31 @@
+# Python virtual environments
+venv/
+venv/**
+env/
+.venv/
+.env/
+
+# Python cache files
+__pycache__/
+__pycache__/**
+*.pyc
+*.pyo
+*.pyd
+
+# Test directories and cache
+tests/
+tests/**
+.pytest_cache/
+.pytest_cache/**
+
+# Development and build artifacts
+build/
+dist/
+*.egg-info/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
